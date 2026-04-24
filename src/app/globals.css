@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 220 24% 8%;
+  --foreground: 210 20% 92%;
+  --card: 220 20% 12%;
+  --card-foreground: 210 16% 92%;
+  --muted: 220 18% 18%;
+  --muted-foreground: 214 12% 70%;
+  --border: 217 16% 24%;
+  --primary: 172 86% 47%;
+  --primary-foreground: 186 100% 8%;
+  --accent: 39 78% 56%;
+  --accent-foreground: 35 90% 10%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 12%, rgba(20, 184, 166, 0.14), transparent 28%),
+    radial-gradient(circle at 82% 0%, rgba(245, 158, 11, 0.1), transparent 22%),
+    hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0);
+  background-size: 8px 8px;
+}

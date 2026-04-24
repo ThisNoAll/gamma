@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+}
+
+enum WorkingStatus {
+  READY
+  NEEDS_SETUP
+  BROKEN
+}
+
+enum SessionStatus {
+  DRAFT
+  OPEN
+  FINALIZED
+}
+
+enum PlayModeTag {
+  SINGLE
+  COUCH_COOP
+  VERSUS
+  LAN
+  CASUAL
+  HARDCORE
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String
+  role      UserRole  @default(MEMBER)
+  createdAt DateTime  @default(now())
+  votes     Vote[]
+  sessions  Session[] @relation("SessionHost")
+  joined    SessionParticipant[]
+}
+
+model Game {
+  id                    String              @id @default(cuid())
+  externalSource        String?
+  externalId            String?
+  title                 String
+  slug                  String              @unique
+  originalDescription   String
+  translatedDescription String?
+  coverImageUrl         String?
+  trailerUrl            String?
+  genres                String[]
+  maxPlayers            Int
+  estimatedSessionMinutes Int             @default(45)
+  metadataJson          Json?
+  playModeTags          PlayModeTag[]
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  platformEntries       GamePlatformEntry[]
+  localInventory        LocalInventory[]
+  votes                 Vote[]
+  sessionBlocks         SessionBlock[]
+}
+
+model GamePlatformEntry {
+  id                       String   @id @default(cuid())
+  gameId                    String
+  platformName              String
+  releaseName               String?
+  supportedModesFromSource  String[]
+  game                      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([gameId, platformName])
+}
+
+model LocalInventory {
+  id                   String        @id @default(cuid())
+  gameId                String
+  platformName          String
+  owned                 Boolean       @default(true)
+  availableNow          Boolean       @default(false)
+  workingStatus         WorkingStatus @default(READY)
+  controllerCount       Int           @default(2)
+  lanAvailableHere      Boolean       @default(false)
+  couchCoopVerifiedHere Boolean       @default(false)
+  setupNotes            String?
+  game                  Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, platformName])
+  @@index([availableNow, platformName])
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  gameId     String
+  userId     String
+  sessionId  String?
+  createdAt  DateTime @default(now())
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session    Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@unique([gameId, userId, sessionId])
+  @@index([sessionId, createdAt])
+}
+
+model Session {
+  id           String               @id @default(cuid())
+  title        String
+  description  String?
+  dateTime     DateTime
+  status       SessionStatus        @default(DRAFT)
+  hostId       String
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  host         User                 @relation("SessionHost", fields: [hostId], references: [id], onDelete: Cascade)
+  participants SessionParticipant[]
+  blocks       SessionBlock[]
+  votes        Vote[]
+}
+
+model SessionParticipant {
+  id        String  @id @default(cuid())
+  sessionId String
+  userId    String
+  roleLabel String?
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+model SessionBlock {
+  id                     String   @id @default(cuid())
+  sessionId              String
+  gameId                 String
+  orderIndex             Int
+  plannedDurationMinutes Int
+  notes                  String?
+  session                Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  game                   Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, orderIndex])
+}
